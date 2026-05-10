@@ -1,0 +1,35 @@
+name: Auto-Remediate Disk Space
+
+on:
+  repository_dispatch:
+    types: [disk_cleanup]
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extract Incident ID
+        run: echo "Incident ID is ${{ github.event.client_payload.incident_id }}"
+
+      - name: Run Remediation Script (Simulated)
+        id: cleanup
+        run: |
+          echo "Simulating temp directory cleanup..."
+          sleep 2
+          echo "result=Successfully removed 5.2GB of temporary cache files from /tmp." >> $GITHUB_OUTPUT
+
+      - name: Post Result Back to SolarWinds IR Notes
+        env:
+          SQ_REFRESH_TOKEN: ${{ secrets.SQ_REFRESH_TOKEN }}
+          INCIDENT_ID: ${{ github.event.client_payload.incident_id }}
+          ACTION_RESULT: ${{ steps.cleanup.outputs.result }}
+        run: |
+          TOKEN_RESP=$(curl -s -X GET "https://auth.squadcast.com/oauth/access-token" -H "X-Refresh-Token: $SQ_REFRESH_TOKEN")
+          ACCESS_TOKEN=$(echo $TOKEN_RESP | jq -r '.data.access_token')
+
+          JSON_PAYLOAD=$(jq -n --arg msg "🤖 **GitHub Actions Auto-Remediation:** $ACTION_RESULT" '{message: $msg}')
+
+          curl -s -X POST "https://api.squadcast.com/v3/incidents/$INCIDENT_ID/notes" \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$JSON_PAYLOAD"
