@@ -28,11 +28,11 @@ jobs:
           TOKEN_RESP=$(curl -s -X GET "https://api.squadcast.com/oauth/access-token" -H "X-Refresh-Token: $SQ_REFRESH_TOKEN")
           ACCESS_TOKEN=$(echo $TOKEN_RESP | jq -r '.data.access_token')
 
-          # 2. Format the note payload
-          JSON_PAYLOAD=$(jq -n --arg msg "🤖 **GitHub Actions Auto-Remediation:** $ACTION_RESULT" '{message: $msg}')
+          # 2. Format the note payload (Added the required 'attachments' array)
+          JSON_PAYLOAD=$(jq -n --arg msg "🤖 **GitHub Actions Auto-Remediation:** $ACTION_RESULT" '{message: $msg, attachments: []}')
 
-          # 3. Push note to Incident
-          curl -s -X POST "https://api.squadcast.com/v3/incidents/$INCIDENT_ID/notes" \
+          # 3. Push note to Incident Warroom
+          curl -s -X POST "https://api.squadcast.com/v3/incidents/$INCIDENT_ID/warroom" \
             -H "Authorization: Bearer $ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
             -d "$JSON_PAYLOAD"
