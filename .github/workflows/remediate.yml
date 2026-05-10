@@ -24,11 +24,14 @@ jobs:
           INCIDENT_ID: ${{ github.event.client_payload.incident_id }}
           ACTION_RESULT: ${{ steps.cleanup.outputs.result }}
         run: |
-          TOKEN_RESP=$(curl -s -X GET "https://auth.squadcast.com/oauth/access-token" -H "X-Refresh-Token: $SQ_REFRESH_TOKEN")
+          # 1. Exchange refresh token for access token
+          TOKEN_RESP=$(curl -s -X GET "https://api.squadcast.com/oauth/access-token" -H "X-Refresh-Token: $SQ_REFRESH_TOKEN")
           ACCESS_TOKEN=$(echo $TOKEN_RESP | jq -r '.data.access_token')
 
+          # 2. Format the note payload
           JSON_PAYLOAD=$(jq -n --arg msg "🤖 **GitHub Actions Auto-Remediation:** $ACTION_RESULT" '{message: $msg}')
 
+          # 3. Push note to Incident
           curl -s -X POST "https://api.squadcast.com/v3/incidents/$INCIDENT_ID/notes" \
             -H "Authorization: Bearer $ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
